@@ -38,6 +38,7 @@ int HoovySpawnChoice[MAXPLAYERS+1]
 bool HoovyValid[MAXPLAYERS+1]
 bool HoovySpecialDelivery[MAXPLAYERS+1]
 bool BannerDeployed[MAXPLAYERS+1]
+bool HoovySpamCooldown[MAXPLAYERS+1]
 
 
 bool HoovyPrimaryUnrestricted[MAXPLAYERS+1]
@@ -86,6 +87,7 @@ stock min(a,b)
 #define SOUND_LEAPER_STOMP "player/fall_damage_dealt.wav"
 #define SOUND_LEAPER_REWARD "player/sign_bass_solo.wav"
 #define SOUND_NO_OTHER_CLASSES "vo/heavy_no02.mp3"
+#define SOUND_POOTIS "vo/heavy_needdispenser01.mp3"
 
 #define BOOM_RADIUS 600.0
 
@@ -208,7 +210,7 @@ public Plugin myinfo =
  name = "Hoovy assault",
  author = "breins",
  description = "Battle of heavies",
- version = "26.09.13",
+ version = "26.11.15",
  url = ""
 };
 public OnPluginStart()
@@ -278,6 +280,7 @@ public OnMapStart()
     PrecacheSound(SOUND_LEAPER_REWARD)
     PrecacheSound(SOUND_LEAPER_STOMP)
     PrecacheSound(SOUND_NO_OTHER_CLASSES)
+    PrecacheSound(SOUND_POOTIS)
     BeamSprite[0] = PrecacheModel("materials/sprites/healbeam_blue.vmt")
     BeamSprite[1] = PrecacheModel("materials/sprites/healbeam.vmt")
     HaloSprite = PrecacheModel("materials/sprites/glow02.vmt")
@@ -641,6 +644,7 @@ public OnClientConnected(id)
     HoovySpawnChoice[id] = -1
     HoovyVisuals[id] = true
     BannerDeployed[id] = false
+    HoovySpamCooldown[id] = false
 }
 public OnClientPutInServer(client)
 {
@@ -652,6 +656,7 @@ public void OnClientDisconnect(int client)
     HoovyPrimaryUnrestricted[client] = false
     HoovyClassUnrestricted[client] = false
     HoovyVisuals[client] = false
+    HoovySpamCooldown[client] = false
     HoovyValid[client] = false
     DestroyClientBuildings(client, "obj_sentrygun")
     DestroyClientBuildings(client, "obj_dispenser")
@@ -936,6 +941,34 @@ public HoovyBasicOperations()
   }
  }
 }
+
+public HoovySpecialAction(client)
+{
+    #if HOOVY_CLASSAPI_ENABLED
+    if(HoovyClass[client]>=NUM_CLASSES)Hoovyassault_Classapi_Pootis(client)
+    else 
+    #endif
+    switch(HoovyClass[client])
+    {
+        case(HOOVY_TRUMPETER):
+        {
+            if(HoovyRage[client]<TRUMPETER_DAMAGENEEDED||BannerDeployed[client])return
+            AddScores(client,4)
+            BannerDeployed[client] = true
+        }
+        case(HOOVY_ENGINEER):
+        {
+            TryBuilding(client,true)
+        }
+    #if SPELLS_STAGING
+        case(HOOVY_GNOME):
+        {
+            ShowSpellMenu(client)
+        }
+    #endif
+    }
+}
+
 public RemoveUnwantedWeapons(i)
 {
    static int weapon
@@ -1139,6 +1172,22 @@ public Action Timer_AfterSpawn(Handle timer, client)
     #endif
     return Plugin_Continue
 }
+
+public Action Timer_StopSound(Handle timer, int client)
+{
+    if(ValidUser(client))
+    {
+        StopSound(client, SNDCHAN_VOICE, SOUND_POOTIS)
+    }
+    return Plugin_Handled
+}
+
+public Action Timer_RemoveSpamCooldown(Handle timer, int client)
+{
+    HoovySpamCooldown[client] = false
+    return Plugin_Handled
+}
+
 public Action VoiceCommand(client, const String:command[], argc)
 {
     if(!ValidUser(client))return Plugin_Continue
@@ -1147,36 +1196,11 @@ public Action VoiceCommand(client, const String:command[], argc)
     TrimString(Numbers)
     if(!StrEqual(Numbers,"1 4"))
     {
-        if(!StrEqual(Numbers,"1 5"))return Plugin_Continue
-        if(HoovyClass[client] == HOOVY_ENGINEER)
-        {
+        if(StrEqual(Numbers,"1 5") && HoovyClass[client] == HOOVY_ENGINEER)
             TryBuilding(client,false)
-            return Plugin_Continue
-        }
+        return Plugin_Continue
     }
-    #if HOOVY_CLASSAPI_ENABLED
-    if(HoovyClass[client]>=NUM_CLASSES)Hoovyassault_Classapi_Pootis(client)
-    else 
-    #endif
-    switch(HoovyClass[client])
-    {
-    case(HOOVY_TRUMPETER):
-        {
-        if(HoovyRage[client]<TRUMPETER_DAMAGENEEDED||BannerDeployed[client])return Plugin_Continue
-        AddScores(client,4)
-        BannerDeployed[client] = true
-        }
-    case(HOOVY_ENGINEER):
-        {
-        TryBuilding(client,true)
-        }
-    #if SPELLS_STAGING
-    case(HOOVY_GNOME):
-        {
-        ShowSpellMenu(client)
-        }
-    #endif
-    }
+    HoovySpecialAction(client)
     return Plugin_Continue
 }
 
@@ -1192,6 +1216,19 @@ public Action SayCommand(client, const String:command[], argc)
         return Plugin_Stop
     }
     if(StrEqual(msg,"\"!class\"") || StrEqual(msg, "\"/class\""))ShowMainMenu(client, false)
+    if(StrEqual(msg,"\"!pootis\"") || StrEqual(msg, "\"/pootis\""))
+    {
+        if(ValidUser(client) && !HoovySpamCooldown[client])
+        {
+            HoovySpamCooldown[client] = true
+            EmitSoundToAll(SOUND_POOTIS, client,
+                                 SNDCHAN_VOICE)
+            CreateTimer(0.5, Timer_StopSound, client)
+            CreateTimer(2.0, Timer_RemoveSpamCooldown, client)
+            HoovySpecialAction(client)
+            return Plugin_Handled
+        }
+    }
     return Plugin_Continue
 }
 
