@@ -910,10 +910,9 @@ public HoovyBasicOperations()
    case(HOOVY_TRUMPETER):
    {
     TF2_AddCondition(i,TFCond_MarkedForDeathSilent,HOOVY_CYCLE_TIME+0.1)
-    Handle hHudText = CreateHudSynchronizer()
     SetHudTextParams(-1.0, 0.8, HOOVY_CYCLE_TIME, 255, 0, 0, 255)
-    ShowSyncHudText(i, hHudText, "Buff:%i/%i",HoovyRage[i],TRUMPETER_DAMAGENEEDED)
-    CloseHandle(hHudText);
+    ShowHudText(i, 2, "Buff:%i/%i",HoovyRage[i],TRUMPETER_DAMAGENEEDED)
+
     if(!BannerDeployed[i]&&HoovyRage[i]==TRUMPETER_DAMAGENEEDED&&IsFakeClient(i))BannerDeployed[i] = true
     if(BannerDeployed[i])
     {
@@ -927,10 +926,8 @@ public HoovyBasicOperations()
    }
    case(HOOVY_ENGINEER):
    {
-        Handle hHudText = CreateHudSynchronizer()
         SetHudTextParams(-1.0, 0.8, HOOVY_CYCLE_TIME, 255, 0, 0, 255)
-        ShowSyncHudText(i, hHudText, "Points:%i",HoovyScores[TeamScoresIndex(i)])
-        CloseHandle(hHudText);
+        ShowHudText(i, 4, "Points:%i",HoovyScores[TeamScoresIndex(i)])
    }
    case(HOOVY_GNOME):
    {
