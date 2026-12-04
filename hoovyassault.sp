@@ -210,7 +210,7 @@ public Plugin myinfo =
  name = "Hoovy assault",
  author = "breins",
  description = "Battle of heavies",
- version = "26.11.15",
+ version = "26.12.04",
  url = ""
 };
 public OnPluginStart()
