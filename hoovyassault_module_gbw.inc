@@ -11,10 +11,6 @@ stock GBW_Staging_OnPluginStart()
     PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer)
     g_hWeaponEquip = EndPrepSDKCall()
 }
-int GetRandomUInt(int min, int max)
-{
-    return RoundToFloor(GetURandomFloat() * (max - min + 1)) + min;
-}
 stock CreateWeapon(int client, char[] classname, int itemindex, int level = 0)
 {
     int weapon = CreateEntityByName(classname);
@@ -36,7 +32,7 @@ stock CreateWeapon(int client, char[] classname, int itemindex, int level = 0)
     }
     else
     {
-        SetEntData(weapon, FindSendPropInfo(entclass, "m_iEntityLevel"), GetRandomUInt(1,99));
+        SetEntData(weapon, FindSendPropInfo(entclass, "m_iEntityLevel"), 6);
     }
 
     switch (itemindex)
@@ -44,10 +40,6 @@ stock CreateWeapon(int client, char[] classname, int itemindex, int level = 0)
         case 810:
         {
             SetEntData(weapon, FindSendPropInfo(entclass, "m_iObjectType"), 3);
-        }
-        case 998:
-        {
-            SetEntData(weapon, FindSendPropInfo(entclass, "m_nChargeResistType"), GetRandomUInt(0,2));
         }
         case 19,1151:
         {
