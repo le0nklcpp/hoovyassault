@@ -340,13 +340,12 @@ public Action OnPlayerRunCmd(int client,int &buttons)
     }
     else if(HoovyClass[client]==HOOVY_LEAPER)
     {
-        static float angles[3],vel[3],fwd[3],right[3],up[3],cur[3]
+        static float angles[3],vel[3],fwd[3],up[3],cur[3]
         vel[0]=vel[1]=vel[2]=0.0
         GetEntPropVector(client, Prop_Data, "m_vecVelocity", cur)
         GetClientAbsAngles(client,angles)
-        GetAngleVectors(angles,fwd,right,up)
+        GetAngleVectors(angles,fwd,NULL_VECTOR,up)
         AddVectors(vel,fwd,vel)
-        AddVectors(vel,right,vel)
         AddVectors(vel,up,vel)
         ScaleVector(vel,LEAPER_VEL)
         AddVectors(vel,cur,vel)
